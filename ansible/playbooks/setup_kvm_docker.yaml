@@ -1,0 +1,72 @@
+---
+- name: Setup KVM/QEMU and Docker on Ubuntu
+  hosts: onpremise_vms
+  become: yes
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install prerequisite packages
+      apt:
+        name:
+          - apt-transport-https
+          - ca-certificates
+          - curl
+          - software-properties-common
+          - bridge-utils
+          - cpu-checker
+        state: present
+
+    - name: Install KVM, QEMU, and Libvirt
+      apt:
+        name:
+          - qemu-kvm
+          - libvirt-daemon-system
+          - libvirt-clients
+          - virtinst
+        state: present
+
+    - name: Ensure libvirtd service is running and enabled
+      service:
+        name: libvirtd
+        state: started
+        enabled: yes
+
+    - name: Add standard user to libvirt and kvm groups
+      user:
+        name: "{{ ansible_user }}"
+        groups: libvirt,kvm
+        append: yes
+
+    - name: Add Docker's official GPG key
+      apt_key:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        state: present
+
+    - name: Add Docker repository
+      apt_repository:
+        repo: "deb [arch=amd64] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+        state: present
+
+    - name: Install Docker CE and Docker Compose
+      apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-compose-plugin
+        state: present
+
+    - name: Ensure Docker service is running and enabled
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Add standard user to docker group
+      user:
+        name: "{{ ansible_user }}"
+        groups: docker
+        append: yes

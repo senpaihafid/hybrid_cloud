@@ -1,0 +1,19 @@
+---
+- name: Setup SSH Key-based Authentication
+  hosts: all
+  gather_facts: no
+  tasks:
+    - name: Ensure .ssh directory exists
+      file:
+        path: "~{{ ansible_user }}/.ssh"
+        state: directory
+        mode: '0700'
+        owner: "{{ ansible_user }}"
+
+    - name: Set authorized SSH key
+      authorized_key:
+        user: "{{ ansible_user }}"
+        state: present
+        # The 'ssh_public_key' variable can be passed as an extra var (-e "ssh_public_key='ssh-rsa AAAA...'")
+        # Or read from a local file like: "{{ lookup('file', '~/.ssh/id_rsa.pub') }}"
+        key: "{{ ssh_public_key | default(lookup('file', '~/.ssh/id_rsa.pub', errors='ignore')) }}"
